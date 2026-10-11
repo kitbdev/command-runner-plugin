@@ -336,6 +336,7 @@ func _run_cmd(cmd_text: String) -> bool:
 	var await_result: bool = processed[1]
 	var remote: bool = processed[3]
 	if remote:
+		# todo run multiple remote cmds at once
 		return await _run_remote_cmd(cmd_text, await_result)
 	var worked := _run_expression(cmd_text)
 	if worked and await_result:

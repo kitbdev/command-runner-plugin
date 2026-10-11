@@ -21,6 +21,7 @@ const message_prefix := "command_runner"
 var cmd_runner: CommandRunner
 
 var is_setup: PackedInt32Array = []
+signal setup_finished
 
 signal response_received
 var response_data: Array
@@ -50,6 +51,9 @@ func _capture(message: String, data: Array, session_id: int) -> bool:
 		response_data = data
 		response_received.emit()
 		return true
+	if message == "setup_finished":
+		setup_finished.emit()
+		return true
 	return false
 
 func _setup(session_id: int) -> void:
@@ -71,13 +75,19 @@ func _setup(session_id: int) -> void:
 		# node name
 		"CmdRunnerDebuggerExecutor"
 	]
-	#print("setup ", instantiate_node_msg, data)
+
+	if cmd_runner.verbose_mode:
+		cmd_runner.output("CmdRunner handler setting up session %s, sending `%s` `%s`" % [session_id, instantiate_node_msg, data])
+
+	var wait_tween: Tween = EditorInterface.get_base_control().get_tree().create_tween()
+	wait_tween.tween_await(setup_finished).set_timeout(1)
+	wait_tween.play()
+
 	session.send_message(instantiate_node_msg, data)
 	
-	# todo need to wait?
-	#await EditorInterface.get_base_control().get_tree().process_frame
-	# no way to verify?
-	#_send_message_to_all("setup")
+	# Wait for it to be created (a frame isn't enough).
+	#await EditorInterface.get_base_control().get_tree().create_timer(0.1).timeout
+	await wait_tween.finished
 
 func _session_ended(session_id: int) -> void:
 	#print("session %s ended" % session_id)
@@ -102,6 +112,8 @@ func _cleanup_for_session(session_id: int) -> void:
 	# path (NodePath)
 	# don't know full path, but this seems to work
 	var data := [^"CmdRunnerDebuggerExecutor"]
+	if cmd_runner.verbose_mode:
+		cmd_runner.output("CmdRunner handler cleaning up session %s, sending `%s` `%s`" % [session_id, remove_node_msg, data])
 	session.send_message(remove_node_msg, data)
 
 func is_active(session_id: int = 0) -> bool:
@@ -115,7 +127,7 @@ func _send_message_to(message: String, data: Array = [], session_id: int = 0) ->
 	else:
 		sessions = [get_session(session_id)]
 	if cmd_runner.verbose_mode:
-		cmd_runner.output("sending `%s` to session %s" % [message, session_id])
+		cmd_runner.output(("CmdRunner handler sending to session %s, `%s` `%s`" % [session_id, message, data]).left(1000))
 
 	for session: EditorDebuggerSession in sessions:
 		if not session.is_active():
@@ -129,7 +141,7 @@ func _send_message_to(message: String, data: Array = [], session_id: int = 0) ->
 func send_message(message: String, data: Array = [], session_id: int = 0) -> void:
 	#print("setup:", is_setup)
 	if session_id not in is_setup:
-		_setup(session_id)
+		await _setup(session_id)
 	
 	var sent := _send_message_to(message, data, session_id)
 	if not sent:
@@ -139,7 +151,7 @@ func send_message(message: String, data: Array = [], session_id: int = 0) -> voi
 
 func send_message_and_wait(message: String, data: Array = [], session_id: int = 0, timeout := 3.0) -> void:
 	if not is_active(session_id):
-		cmd_runner.outputerr("Cannot send remote cmd, session %s not active `%s` %s" % [session_id, message, data])
+		cmd_runner.outputerr("CmdRunner handler cannot send remote cmd, session %s not active `%s` %s" % [session_id, message, data])
 		response_data = [ERR_CONNECTION_ERROR]
 		return
 	var send_tween: Tween = EditorInterface.get_base_control().get_tree().create_tween()
@@ -147,5 +159,6 @@ func send_message_and_wait(message: String, data: Array = [], session_id: int = 
 	send_tween.parallel().tween_callback(send_message.bind(message, data, session_id))
 	#send_tween.tween_callback(print.bind("sent msg")) # todo this waits for both?
 	response_data = [ERR_TIMEOUT]
+	# defer so we start waiting for the signal first
 	send_tween.play.call_deferred()
 	await send_tween.finished

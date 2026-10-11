@@ -15,6 +15,7 @@ func _exit_tree() -> void:
 func _ready() -> void:
 	_custom_commands = CommandRunnerCustomCommands.new()
 	_custom_commands.cmd_runner = self
+	send_message("setup_finished", [OK])
 
 func _message_capture(message: String, data: Array) -> bool:
 	# this can freeze the editor if data is too long

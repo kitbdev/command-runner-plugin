@@ -1,3 +1,126 @@
 # Godot 4+ specific ignores
 .godot/
 /android/
+
+#############################
+### IDE and tool specific ###
+#############################
+
+# Automake
+.deps/*
+.dirstamp
+
+# ccls
+.ccls-cache/
+
+# clangd
+.clangd/
+.cache/
+
+# CLion
+cmake-build-debug
+
+# Code::Blocks
+*.cbp
+*.layout
+*.depend
+
+# CodeLite
+*.project
+*.workspace
+.codelite/
+
+# Cppcheck
+*.cppcheck
+cppcheck-cppcheck-build-dir/
+
+# Eclipse CDT
+.cproject
+.settings/
+*.pydevproject
+*.launch
+
+# Emacs
+\#*\#
+.\#*
+
+# GCOV code coverage
+*.gcda
+*.gcno
+
+# Geany
+*.geany
+.geanyprj
+
+# GNU patch
+*.orig
+*.rej
+
+# Gprof
+gmon.out
+
+# Jetbrains IDEs
+.idea/
+.fleet/
+
+# Kate
+*.kate-swp
+.kateproject.build
+
+# Kdevelop
+*.kdev4
+
+# Qt Creator
+*.config
+*.creator
+*.creator.*
+*.files
+*.includes
+*.cflags
+*.cxxflags
+
+# SCons
+.sconf_temp
+.sconsign*.dblite
+.scons_env.json
+.scons_node_count
+
+# Sourcetrail
+*.srctrl*
+
+# Tags
+# https://github.com/github/gitignore/blob/master/Global/Tags.gitignore
+# Ignore tags created by etags, ctags, gtags (GNU global) and cscope
+TAGS
+!TAGS/
+tags
+*.tags
+!tags/
+gtags.files
+GTAGS
+GRTAGS
+GPATH
+cscope.files
+cscope.out
+cscope.in.out
+cscope.po.out
+
+# Vim
+*.swo
+*.swp
+
+# Visual Studio Code
+.vscode/
+*.code-workspace
+.history/
+
+# Xcode
+xcuserdata/
+*.xcscmblueprint
+*.xccheckout
+*.xcodeproj/*
+!misc/misc/dist/apple_embedded_xcode/godot.xcodeproj/project.pbxproj
+
+# Zed
+.zed/
+

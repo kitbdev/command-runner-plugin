@@ -91,6 +91,11 @@ func cmde_clear() -> bool:
 	cmd_runner_editor.clear_history.call_deferred()
 	return true
 
+## Reload the command history from the file
+func cmde_load_cmd_history() -> bool:
+	cmd_runner_editor._load_hist()
+	return true
+
 # todo find a way to open remotely?
 ## Open Editor Help documentation for the class of the given object.
 func cmde_docs(target: Object = null) -> bool:
