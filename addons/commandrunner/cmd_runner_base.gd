@@ -286,7 +286,7 @@ func get_completion_result_items(parsable_section: String, is_remote: bool) -> A
 			#todo check return type and prioritize?
 			#if not method["usage"] & PROPERTY_USAGE_STORAGE:
 			#	continue
-			var arg_text = ""
+			var arg_text := ""
 			for marg: Dictionary in method.args:
 				if not arg_text.is_empty():
 					arg_text += ", "

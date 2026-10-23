@@ -26,9 +26,16 @@ var _max_hist_size := 100
 
 var _save_path := ".godot/editor/cmd_runner.cfg"
 
+var run_shortcut := Shortcut.new()
 func _ready() -> void:
 	if is_part_of_edited_scene():
 		return
+	
+	var keyev := InputEventKey.new()
+	keyev.ctrl_pressed = true
+	keyev.keycode = KEY_SEMICOLON
+	keyev.command_or_control_autoremap = true # Swaps Ctrl for Command on Mac.
+	run_shortcut.events = [keyev]
 	
 	_custom_commands = CommandRunnerCustomCommands.new()
 	_custom_commands.cmd_runner = self
@@ -276,6 +283,9 @@ func _update_inputs() -> void:
 			_base_instance_node = editor_debugger._tree_view.get_selected_node()
 		else:
 			if verbose_mode: outputerr("EditorDebugger API changed")
+
+	if _base_instance_node == null and is_inside_tree():
+		_base_instance_node = get_tree().root
 
 	# If multiple selections are needed, get in command on EditorInterface
 	var selection := EditorInterface.get_selection().get_selected_nodes()[0] if not EditorInterface.get_selection().get_selected_nodes().is_empty() else null
@@ -529,6 +539,12 @@ func _update_run_button_vis() -> void:
 		#var savecfg := ConfigFile.new()
 		#savecfg.set_value("_cmd_hist", "cmd", text.strip_edges())
 		#savecfg.save(_save_path)
+
+func _input(event: InputEvent) -> void:
+	if run_shortcut.matches_event(event) and event.is_pressed() and not event.is_echo():
+		#print("CmdRunner run shortcut pressed!")
+		_run_cmds()
+		get_viewport().set_input_as_handled()
 
 func _on_gui_input(event: InputEvent) -> void:
 	if is_part_of_edited_scene():

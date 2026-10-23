@@ -1,17 +1,19 @@
 @tool
 extends RefCounted
+
+## Contains custom commands for Command Runner.
+## All functions that start with `cmd_` can be run by typing the rest of the function name. No parenthesis.
+## [br] These may take parameters, comma separated.
+## [br] After `cmd` are flags on that command. Commands with `c` are constant and can be executed before submitting, to preview the results quickly.
+## [br] `e` is only for editor commands, and cannot be used on the remote game. `r` is only for the remote game and cannot be used in editor.
+## [br] They return a bool for success, but it is never actually used.
+## [br] Documentation comments above the funciton are parsed to show in the `help` command.
+
 class_name CommandRunnerCustomCommands
 
 var cmd_runner: CommandRunnerBase
 
 var cmd_runner_editor: CommandRunner
-
-## All functions that start with `cmd_` can be run by typing the rest of the function name. No parenthesis.
-## These may take parameters, comma separated.
-## After `cmd` are flags on that command. Commands with `c` are constant and can be executed before submitting, to preview the results quickly.
-## `e` is only for editor commands, and cannot be used on the remote game. `r` is only for the remote game and cannot be used in editor.
-## They return a bool for success, but it is never actually used.
-## Documentation comments above the funciton are parsed to show in the `help` command.
 
 ## test
 # func cmd_test():
@@ -515,6 +517,7 @@ func cmd_frame() -> bool:
 	await cmd_runner.get_tree().process_frame
 	return true
 
+## Cleanup the Command Runner remote handler, removing the injected node from the session.
 func cmde_remote_cleanup() -> bool:
 	CmdRunnerEditorDebuggerHandler.get_singleton().cleanup()
 	return true
