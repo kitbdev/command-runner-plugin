@@ -657,11 +657,21 @@ func _complete_request() -> void:
 		if is_in_string_until >= 0 and i >= is_in_string_until:
 			#print("skipping %s %s" %[i, c])
 			continue
+
+		# check if in string
 		if parser_codeedit.has_string_delimiter(c):
 			#var d_in_str :=  parser_codeedit.is_in_string(cmd_line_caret_line, i + col_offset - 1)
 			#print("i %s ofs %s instr %s" % [i, i + col_offset - 1, d_in_str])
+			if i == 0:
+				printerr("CmdRunner string error!")
+				break
 			var str_start := parser_codeedit.get_delimiter_start_position(0, i - 1)
 			if str_start.x == -1:
+				if parser_codeedit.has_string_delimiter(cmd_before_text[i - 1]):
+					# string ends immediately
+					is_in_string_until = i - 1
+					section_start = is_in_string_until
+					continue
 				printerr("CmdRunner no end to string! %s" % i)
 				break
 			var str_start_col: int = int(str_start.x) - 1

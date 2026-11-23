@@ -291,8 +291,11 @@ func get_completion_result_items(parsable_section: String, is_remote: bool) -> A
 				if not arg_text.is_empty():
 					arg_text += ", "
 				arg_text += marg.name
+			var insert_text : String = method["name"] + "("
+			if arg_text.is_empty():
+				insert_text += ")"
 			result_items.push_back({
-				"insert": method["name"],
+				"insert": insert_text,
 				"display_name": method["name"] + "(" + arg_text + ")",
 				"kind": CodeEdit.CodeCompletionKind.KIND_FUNCTION,
 				"location": CodeEdit.CodeCompletionLocation.LOCATION_LOCAL,

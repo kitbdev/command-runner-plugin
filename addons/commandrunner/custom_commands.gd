@@ -286,7 +286,7 @@ func cmde_focus_on(target: Node = null) -> bool:
 
 ## Open in main inspector
 func cmde_inspectmain(target: Object = null) -> bool:
-	EditorInterface.inspect_object(target)
+	EditorInterface.inspect_object(target, "", true)
 	return true
 
 func _deserialize(target: Object) -> Array:
