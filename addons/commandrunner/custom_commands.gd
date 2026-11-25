@@ -209,8 +209,8 @@ func _get_obj_name(target_obj: Object) -> String:
 
 	return targ_name
 
-## Track a signal on an object. Prints a message when the signal fires.
-func cmd_track(signame: String, target_obj: Object = null) -> bool:
+## Track a signal by name on an object. Prints a message when the signal fires.
+func cmd_track_name(signame: String, target_obj: Object = null) -> bool:
 	if target_obj == null:
 		target_obj = cmd_runner.get_base_instance()
 
@@ -240,8 +240,29 @@ func cmd_track(signame: String, target_obj: Object = null) -> bool:
 		cmd_runner.output("Tracking signal `%s` on `%s`" % [vname, targ_name])
 	return true
 
+## Track a signal. Prints a message when the signal fires.
+func cmd_track(sig: Signal) -> bool:
+	if sig.is_null():
+		cmd_runner.outputerr("Cannot track null signal")
+		return false
+	
+	var signame := sig.get_name()
+	var targ := sig.get_object()
+	var targ_name := targ.get_class()
+
+	var vname := "track_%s_%s" % [signame, targ_name]
+	var sig_tracker := SignalTracker.new()
+	sig_tracker.vname = vname
+	sig_tracker.name = signame
+	sig_tracker.obj_name = targ_name
+	sig.connect(sig_tracker.report)
+
+	if cmd_runner.add_var(vname, sig_tracker):
+		cmd_runner.output("Tracking signal `%s` on `%s`" % [vname, targ_name])
+	return true
+
 ## Stop tracking a signal on an object, or stop tracking all.
-func cmd_trackclear(signame: String, target_obj: Object = null) -> bool:
+func cmd_trackclear(signame: String = "", target_obj: Object = null) -> bool:
 	if signame != "":
 		if target_obj == null:
 			target_obj = cmd_runner.get_base_instance()

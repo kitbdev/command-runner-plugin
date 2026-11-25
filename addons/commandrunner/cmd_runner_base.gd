@@ -222,7 +222,19 @@ func get_completion_result_items(parsable_section: String, is_remote: bool) -> A
 	var completion_debug := has_var("completion_debug")
 	var result_items := []
 	var base_result: Variant = null
-	if completion_debug: print("getting results for `%s`" % parsable_section)
+	
+	# dont use desired type even if got it?
+	# since can be on something nested
+	# .. could make lower prioririty with location
+	var desired_type : Variant.Type = TYPE_NIL
+	#desired_type = TYPE_SIGNAL
+	
+	var completing_string := parsable_section.begins_with("\"") and parsable_section.count("\"") == 1
+	var string_complete_prefix := parsable_section.lstrip("\"")
+	if completing_string:
+		parsable_section = "self"
+	
+	if completion_debug: print("getting results for `%s` desired type: %s" % [parsable_section, desired_type])
 	if not parsable_section.is_empty():
 		_update_inputs()
 		var expr := Expression.new()
@@ -238,7 +250,6 @@ func get_completion_result_items(parsable_section: String, is_remote: bool) -> A
 			if completion_debug: print("completion Exec failed: %s" % expr.get_error_text())
 			return result_items
 		if completion_debug: print("completion exec success `%s`" % base_result)
-	
 	
 	const keywords: PackedStringArray = ["await", "remote"]
 
@@ -271,8 +282,26 @@ func get_completion_result_items(parsable_section: String, is_remote: bool) -> A
 		pass
 	elif base_result is Object:
 		var base_obj := base_result as Object
+		
+		if desired_type == TYPE_NIL or desired_type == TYPE_SIGNAL:
+			var signal_list := base_obj.get_signal_list()
+			for sig: Dictionary in signal_list:
+				result_items.push_back({
+					"insert": sig["name"],
+					"kind": CodeEdit.CodeCompletionKind.KIND_SIGNAL,
+					"location": CodeEdit.CodeCompletionLocation.LOCATION_LOCAL,
+				})
+		if completing_string and desired_type == TYPE_NIL or desired_type == TYPE_STRING:
+			# todo only when needed somehow
+			result_items.append_array(get_plugin_name_completion_results())
+		if completing_string:
+			return result_items
+		
 		var props := base_obj.get_property_list()
 		for prop: Dictionary in props:
+			var prop_type := prop["type"] as Variant.Type
+			if desired_type != TYPE_NIL and  desired_type != prop_type:
+				continue
 			# todo not correct?
 			if not prop["usage"] & PROPERTY_USAGE_STORAGE:
 				continue
@@ -283,6 +312,11 @@ func get_completion_result_items(parsable_section: String, is_remote: bool) -> A
 			})
 		var methods := base_obj.get_method_list()
 		for method: Dictionary in methods:
+			if desired_type != TYPE_NIL:
+				var return_dict := method["return"] as Dictionary
+				var prop_type := return_dict["type"] as Variant.Type
+				if desired_type != prop_type:
+					continue
 			#todo check return type and prioritize?
 			#if not method["usage"] & PROPERTY_USAGE_STORAGE:
 			#	continue
@@ -305,4 +339,17 @@ func get_completion_result_items(parsable_section: String, is_remote: bool) -> A
 	#if base_result is String:
 		# get_argument_options() is not exposed!
 		#String().
+	return result_items
+
+func get_plugin_name_completion_results() -> Array:
+	#var completion_debug := has_var("completion_debug")
+	var result_items := []
+	var plugin_dirs := DirAccess.get_directories_at("res://addons/")
+	for dir_name in plugin_dirs:
+		result_items.push_back({
+			"insert": dir_name,
+			"display_name":dir_name,
+			"kind": CodeEdit.CodeCompletionKind.KIND_FILE_PATH,
+			"location": CodeEdit.CodeCompletionLocation.LOCATION_LOCAL,
+		})
 	return result_items

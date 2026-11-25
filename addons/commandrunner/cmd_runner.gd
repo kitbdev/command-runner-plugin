@@ -630,11 +630,14 @@ func _complete_request() -> void:
 	if parser_codeedit.is_in_comment(0, cmd_column) != -1:
 		printerr("CmdRunner expression in comment")
 		return
-	if parser_codeedit.is_in_string(0, cmd_column) != -1:
+	var completing_string := parser_codeedit.is_in_string(0, cmd_column) != -1
+	if completing_string:
 		#var str_start := parser_codeedit.get_delimiter_start_position(cmd_line_caret_line, cmd_line_column)
 		#print("CmdRunner expression in string")
+		if completion_debug: print("expression in string")
 		# todo different options?
-		return
+		#return
+		pass
 
 	# find start of relevant section
 	var section_start := cmd_column
@@ -645,6 +648,9 @@ func _complete_request() -> void:
 	var is_in_string_until := -1
 	
 	for i in range(cmd_before_text.length() - 1, -1, -1):
+		if completing_string:
+			section_start = 0
+			break
 		var c := cmd_before_text[i]
 		var symb := is_symbol(c)
 		#print("i %s `%s` symb %s sect %s word %s str %s br %s" %[i,c,symb,section_start,cur_word_start, is_in_string_until, cur_brace_scope])
