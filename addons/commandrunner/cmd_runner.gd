@@ -17,6 +17,8 @@ class_name CommandRunner
 @onready var _warning_label: RichTextLabel = %WarningLabel
 @onready var _history_container: VBoxContainer = %HistoryContainer
 
+var _completion_timer : Timer
+var _completion_line := -1
 
 var editor_debugger: Control
 
@@ -34,6 +36,12 @@ var run_shortcut := Shortcut.new()
 func _ready() -> void:
 	if is_part_of_edited_scene():
 		return
+	
+	_completion_timer = Timer.new()
+	_cmd_input.add_child(_completion_timer)
+	_completion_timer.one_shot = true
+	_update_timer()
+	_completion_timer.timeout.connect(_completion_timeout)
 	
 	var keyev := InputEventKey.new()
 	keyev.ctrl_pressed = true
@@ -58,6 +66,16 @@ func _ready() -> void:
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_PREDELETE:
 		remove_all_vars()
+	if what == EditorSettings.NOTIFICATION_EDITOR_SETTINGS_CHANGED:
+		var ed_settings := EditorInterface.get_editor_settings()
+		if ed_settings.check_changed_settings_in_group("text_editor"):
+			_update_timer()
+
+func _update_timer() -> void:
+	var dur := EditorInterface.get_editor_settings().get_setting("text_editor/completion/code_complete_delay") as float
+	if _completion_timer == null:
+		return
+	_completion_timer.wait_time = dur
 
 func _add_output_label(output_text: String) -> void:
 	var new_label := RichTextLabel.new()
@@ -546,6 +564,16 @@ func _on_text_changed() -> void:
 		return
 	_update_run_button_vis()
 	_update_warning_label()
+	
+	# todo only for insert operations somehow?
+	_completion_timer.start()
+	_completion_line = _cmd_input.get_caret_line()
+
+func _on_line_col_changed() -> void:
+	if is_part_of_edited_scene():
+		return
+	if not _completion_timer.is_stopped() and _completion_line != _cmd_input.get_caret_line():
+		_completion_timer.stop()
 
 func _update_run_button_vis() -> void:
 	_cmd_run_button.visible = not _cmd_input.text.strip_edges().is_empty()
@@ -605,6 +633,11 @@ func _on_symbol_hovered(_symbol: String, _line: int, _column: int) -> void:
 	pass # Replace with function body.
 	# todo possible?
 	#tooltip
+
+func _completion_timeout() -> void:
+	if not _cmd_input.is_visible_in_tree():
+		return
+	_cmd_input.request_code_completion()
 
 func _complete_request() -> void:
 	# Expression has no built in completion, so its a pain

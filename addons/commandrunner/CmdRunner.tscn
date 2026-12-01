@@ -74,6 +74,7 @@ unique_name_in_owner = true
 layout_mode = 2
 text = "run"
 
+[connection signal="caret_changed" from="CmdCodeEdit" to="." method="_on_line_col_changed"]
 [connection signal="gui_input" from="CmdCodeEdit" to="." method="_on_gui_input"]
 [connection signal="symbol_hovered" from="CmdCodeEdit" to="." method="_on_symbol_hovered"]
 [connection signal="symbol_lookup" from="CmdCodeEdit" to="." method="_on_cmd_code_edit_symbol_lookup"]
