@@ -24,9 +24,13 @@ var _cmd_hist: PackedStringArray = []
 var _cmd_hist_index := 0
 var _max_hist_size := 100
 
+var execution_index := 0
+var running_cmd_executions := {}
+
 var _save_path := ".godot/editor/cmd_runner.cfg"
 
 var run_shortcut := Shortcut.new()
+
 func _ready() -> void:
 	if is_part_of_edited_scene():
 		return
@@ -353,11 +357,21 @@ func _run_cmd(cmd_text: String) -> bool:
 		await _last_result
 	return worked
 
+func cancel_previous_execution() -> void:
+	# clear all except current
+	running_cmd_executions.clear()
+	running_cmd_executions[execution_index] = true
+	#running_cmd_executions.erase(execution_index - 1)
+
 func _run_cmds() -> void:
 	var cmd_txt := _cmd_input.text
 	if cmd_txt.strip_edges().is_empty():
 		outputerr("No cmd to execute!")
 		return
+
+	execution_index += 1
+	running_cmd_executions[execution_index] = true
+	var current_execution_index = execution_index
 
 	# save cmd history
 	if _cmd_hist.is_empty() or _cmd_hist[_cmd_hist.size() - 1] != cmd_txt:
@@ -379,10 +393,15 @@ func _run_cmds() -> void:
 		cmd = cmd.strip_edges()
 		if cmd.is_empty():
 			continue
+		if not running_cmd_executions.has(current_execution_index):
+			output("Cancelled remaining commands (id%d) including `%s`" % [current_execution_index, cmd])
+			# don't save hist?
+			return
 		if not await _run_cmd(cmd):
 			# a command failed, end
 			break
 
+	running_cmd_executions.erase(current_execution_index)
 	_save_hist()
 	
 	# todo open output dock?

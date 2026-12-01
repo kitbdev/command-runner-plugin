@@ -1,0 +1,58 @@
+[gd_scene format=3 uid="uid://c55rpissxyxj4"]
+
+[sub_resource type="GDScript" id="GDScript_03i82"]
+script/source = "extends Label
+
+func _ready() -> void:
+	print(EngineDebugger.is_active())
+
+func _process(_delta: float) -> void:
+	pass
+	pass
+	pass
+	pass
+"
+
+[sub_resource type="GDScript" id="GDScript_4sao5"]
+script/source = "extends CharacterBody3D
+
+
+const SPEED = 5.0
+const JUMP_VELOCITY = 4.5
+
+
+func _physics_process(delta: float) -> void:
+	# Add the gravity.
+	if not is_on_floor():
+		velocity += get_gravity() * delta
+
+	# Handle jump.
+	if Input.is_action_just_pressed(\"ui_accept\") and is_on_floor():
+		velocity.y = JUMP_VELOCITY
+
+	# Get the input direction and handle the movement/deceleration.
+	# As good practice, you should replace UI actions with custom gameplay actions.
+	var input_dir := Input.get_vector(\"ui_left\", \"ui_right\", \"ui_up\", \"ui_down\")
+	var direction := (transform.basis * Vector3(input_dir.x, 0, input_dir.y)).normalized()
+	if direction:
+		velocity.x = direction.x * SPEED
+		velocity.z = direction.z * SPEED
+	else:
+		velocity.x = move_toward(velocity.x, 0, SPEED)
+		velocity.z = move_toward(velocity.z, 0, SPEED)
+
+	move_and_slide()
+"
+
+[node name="Node2D" type="Node2D" unique_id=1158349735]
+
+[node name="Label" type="Label" parent="." unique_id=640609762]
+offset_left = 50.0
+offset_top = 50.0
+offset_right = 140.0
+offset_bottom = 105.0
+text = "test"
+script = SubResource("GDScript_03i82")
+
+[node name="CharacterBody3D" type="CharacterBody3D" parent="." unique_id=1950200884]
+script = SubResource("GDScript_4sao5")

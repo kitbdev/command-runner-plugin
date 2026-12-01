@@ -538,6 +538,11 @@ func cmd_frame() -> bool:
 	await cmd_runner.get_tree().process_frame
 	return true
 
+## Cancel the previous commands, if they are awaiting
+func cmde_cancel_await() -> bool:
+	cmd_runner_editor.cancel_previous_execution()
+	return true
+
 ## Cleanup the Command Runner remote handler, removing the injected node from the session.
 func cmde_remote_cleanup() -> bool:
 	CmdRunnerEditorDebuggerHandler.get_singleton().cleanup()
