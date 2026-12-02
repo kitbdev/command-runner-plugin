@@ -11,6 +11,8 @@ class_name CommandRunner
 ## Execute commands detected as const when typing for better error messages.
 @export var exec_const_on_type := true
 
+@export var auto_completion := true
+
 
 @onready var _cmd_run_button: Button = %CmdRunButton
 @onready var _cmd_input: CodeEdit = %CmdCodeEdit
@@ -151,6 +153,19 @@ func _preprocess_cmd(cmd_text: String) -> Array:
 		awaitable = true
 		const_cmd_check_portion = ""
 		cmd_text = cmd_text.strip_edges()
+	
+	# allow setting properties with =
+	if cmd_text.contains("="):
+		var eq_at := cmd_text.find("=")
+		var prev_dot := cmd_text.rfind(".", eq_at)
+		# prev_dot + 1 becomes 0 if neg, otherwise it includes the .
+		var new_text := "%sset(\"%s\", %s)" % [
+			cmd_text.substr(0, prev_dot + 1),
+			cmd_text.substr(prev_dot + 1, eq_at - prev_dot - 1).strip_edges(), 
+			cmd_text.substr(eq_at + 1,  eq_at).strip_edges()
+			]
+		cmd_text = new_text
+		const_cmd_check_portion = new_text
 	
 	var updated_cmd_text := cmd_text
 	
@@ -565,9 +580,10 @@ func _on_text_changed() -> void:
 	_update_run_button_vis()
 	_update_warning_label()
 	
-	# todo only for insert operations somehow?
-	_completion_timer.start()
-	_completion_line = _cmd_input.get_caret_line()
+	if auto_completion:
+		# todo only for insert operations somehow? seems fine
+		_completion_timer.start()
+		_completion_line = _cmd_input.get_caret_line()
 
 func _on_line_col_changed() -> void:
 	if is_part_of_edited_scene():
@@ -642,7 +658,6 @@ func _completion_timeout() -> void:
 func _complete_request() -> void:
 	# Expression has no built in completion, so its a pain
 	# gdscripts one isnt exposed either...
-	var completion_debug := has_var("completion_debug")
 	var upreprocessed_cmds := _cmd_input.get_text_for_code_completion()
 	upreprocessed_cmds = upreprocessed_cmds.replace(";", "\n")
 	var unp_split := upreprocessed_cmds.split("\n")

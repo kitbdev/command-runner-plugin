@@ -6,10 +6,13 @@ class_name CommandRunnerBase
 ## Slightly more verbose messages.
 @export var verbose_mode := false
 
+@export var completion_debug := false
+
 var _cmd_inputs := []
 var _cmd_input_names: PackedStringArray = []
 var _base_cmd_input_names: PackedStringArray = []
 
+@export
 var _dynamic_cmd_items := {}
 var _auto_class_loads := []
 var _created_vars := []
@@ -20,6 +23,26 @@ var _base_instance_override: Object = null
 var _custom_commands: CommandRunnerCustomCommands = null
 
 var _last_result: Variant = null
+
+#func _get_property_list() -> Array[Dictionary]:
+#	var properties: Array[Dictionary] = []
+#	for dyn_var in get_all_vars():
+#		properties.push_back({
+#			"name": dyn_var,
+#			"type": typeof(get_var_value(dyn_var)),
+#		})
+#	return properties
+#
+#func _get(property: StringName) -> Variant:
+#	if has_var(property):
+#		return get_var_value(property)
+#	return null
+#
+#func _set(property: StringName, value: Variant) -> bool:
+#	if has_var(property):
+#		add_var(property, value)
+#		return true
+#	return false
 
 @abstract
 func output(output_text: String, is_escaped: bool = false) -> void
@@ -59,7 +82,7 @@ func get_var_value(var_name: String) -> Variant:
 	return _dynamic_cmd_items[var_name]
 
 ## Add a new variable to access in Expressions.
-## Use created=true to have the memory freed when done. 
+## Use created=true to have the memory freed later when exiting. 
 func add_var(var_name: String, value: Variant, created := false) -> bool:
 	if _base_cmd_input_names.has(var_name):
 		outputerr("Invalid name `%s` overrides existing" % var_name)
@@ -219,7 +242,6 @@ func get_all_cmds(remote_only: bool) -> Array[Dictionary]:
 	return cmds
 
 func get_completion_result_items(parsable_section: String, is_remote: bool) -> Array:
-	var completion_debug := has_var("completion_debug")
 	var result_items := []
 	var base_result: Variant = null
 	
@@ -342,7 +364,6 @@ func get_completion_result_items(parsable_section: String, is_remote: bool) -> A
 	return result_items
 
 func get_plugin_name_completion_results() -> Array:
-	#var completion_debug := has_var("completion_debug")
 	var result_items := []
 	var plugin_dirs := DirAccess.get_directories_at("res://addons/")
 	for dir_name in plugin_dirs:
